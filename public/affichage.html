@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timer</title>
+<link rel="stylesheet" href="/commun.css">
+<style>
+  :root { --u: min(1vw, 1.72vh); }
+  html, body { height: 100%; overflow: hidden; background: transparent; }
+  main { height: 100%; padding: calc(3 * var(--u)) calc(5 * var(--u)); display: flex; flex-direction: column; justify-content: space-between; }
+  .flottant main { border-radius: calc(2.4 * var(--u)); -webkit-app-region: drag; user-select: none;
+    /* Seul le fond s'efface. Le contour garde la couleur de l'état autour des lettres : lisibles sur un fond clair comme sombre. */
+    background: color-mix(in srgb, var(--fond) calc(var(--opacite, 1) * 100%), transparent); }
+  .flottant :is(h1, p, .temps) { -webkit-text-stroke: .2em var(--fond); paint-order: stroke fill; }
+  .flottant .temps { -webkit-text-stroke-width: .1em; }
+  .flottant :is(h1, p) { margin: 0 -.12em; padding: 0 .12em; } /* sinon le contour est coupé au bord */
+  h1, p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  h1 { font-size: calc(8 * var(--u)); font-weight: 700; line-height: 1.15; }
+  .temps { font-size: calc(32 * var(--u)); }
+  .temps.long { font-size: calc(26 * var(--u)); }
+  .temps.mot { font-size: calc(20 * var(--u)); }
+  #suite { font-size: calc(6 * var(--u)); line-height: 1.2; font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="surface" data-etat="attente">
+  <h1 id="titre"></h1>
+  <div id="temps" class="temps" role="timer"></div>
+  <p id="suite"></p>
+</main>
+<script src="/commun.js"></script>
+<script>
+  if (location.search === "?flottant") document.documentElement.classList.add("flottant");
+  window.poste?.surOpacite((o) => document.documentElement.style.setProperty("--opacite", o));
+  const $ = (id) => document.getElementById(id), surface = document.querySelector(".surface");
+  let coupe = false;
+  Timer.suivre((vue, restantMs, etat) => {
+    surface.dataset.etat = etat;
+    const texte = etat === "attente" ? "Bientôt" : etat === "termine" ? "Terminé" : Timer.clock(restantMs);
+    $("titre").textContent = vue.courant ? Timer.nom(vue.courant) : vue.nom || "Culte";
+    $("temps").textContent = texte;
+    $("temps").className = `temps ${vue.courant ? (texte.length > 6 ? "long" : "") : "mot"}`;
+    $("suite").textContent = coupe ? "Liaison perdue, reconnexion…" : vue.enPause ? "En pause" : vue.suivant ? `Ensuite : ${Timer.nom(vue.suivant)}` : vue.courant ? "Dernier temps" : "";
+  }, (ok) => { coupe = !ok; });
+</script>
+</body>
+</html>

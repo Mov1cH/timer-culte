@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><title>Copie de la projection</title>
+<style>html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; } video { width: 100%; height: 100%; object-fit: contain; }</style></head>
+<body><video id="v" autoplay muted playsinline></video>
+<script>
+  // Appelé par l'application ; renvoie "" ou le motif de l'échec.
+  async function demarrer() {
+    try {
+      const flux = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: "never", frameRate: 30 }, audio: false });
+      const video = document.getElementById("v");
+      const image = new Promise((ok, ko) => { video.onloadeddata = ok; setTimeout(() => ko(new DOMException("", "aucune image reçue")), 5000); });
+      video.srcObject = flux;
+      flux.getVideoTracks()[0].onended = () => window.poste?.copieArretee();
+      await image; // la fenêtre n'est montrée qu'avec une vraie image
+      return "";
+    } catch (e) { return e.name; }
+  }
+</script></body>
+</html>

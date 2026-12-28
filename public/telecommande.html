@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0f1f2e">
+<title>Télécommande du timer</title>
+<link rel="stylesheet" href="/commun.css">
+<style>
+  html, body { height: 100%; background: var(--encre); color: #fff; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .surface { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: calc(20px + env(safe-area-inset-top)) 22px 20px; min-height: 270px; }
+  .haut { display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; }
+  h1 { font-size: 32px; line-height: 1.1; font-weight: 700; overflow-wrap: anywhere; }
+  .temps { font-size: min(27vw, 24vh); }
+  .temps.long { font-size: min(21vw, 24vh); }
+  .temps.mot { font-size: min(14vw, 14vh); }
+  #suite { font-size: 20px; font-weight: 600; }
+  .commandes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .commandes button { grid-column: span 3; min-height: 58px; border: 0; border-radius: 10px; background: #2a4257; color: #fff; font-size: 19px; font-weight: 650; }
+  .commandes button:active:not(:disabled) { background: #3b5872; }
+  .commandes .tiers { grid-column: span 2; padding: 0 4px; font-size: 17px; }
+  .commandes .pas { padding: 0; }
+  .pas input { min-height: 58px; border: 2px solid #7d93a7; border-radius: 10px; background: var(--encre); color: #fff; font-size: 22px; }
+  .commandes .large { grid-column: 1 / -1; min-height: 88px; background: #fff; color: var(--encre); font-size: 25px; font-weight: 750; }
+  .commandes .large:active:not(:disabled) { background: #cfdbe6; }
+  .commandes .discret { grid-column: 1 / -1; min-height: 44px; background: none; font-size: 15px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+  #message { padding: 12px 22px; background: #fff; color: var(--rouge); font-weight: 650; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    body { flex-direction: row; }
+    .surface { flex: 1 1 55%; min-height: 0; } .commandes { flex: 1 1 45%; align-content: center; }
+    .temps { font-size: min(16vw, 40vh); } h1 { font-size: 26px; }
+    #message { position: fixed; inset: 0 0 auto; z-index: 1; }
+  }
+</style>
+</head>
+<body>
+<p id="message" role="alert" hidden></p>
+<main class="surface" data-etat="attente">
+  <div class="haut"><span id="retard"></span><span id="fin"></span></div>
+  <div><h1 id="titre">Connexion…</h1><p id="personne"></p></div>
+  <div id="temps" class="temps" role="timer"></div>
+  <p id="suite"></p>
+</main>
+<div class="commandes">
+  <button class="tiers" data-action="ajouter" data-sens="-1">− 1 min</button>
+  <label class="pas tiers"><input data-pas inputmode="decimal" autocomplete="off" maxlength="5" aria-label="Minutes à ajouter ou à retirer"></label>
+  <button class="tiers" data-action="ajouter" data-sens="1">+ 1 min</button>
+  <button class="large" data-action="suivant" disabled>Démarrer le culte</button>
+  <button data-action="precedent">Précédent</button>
+  <button data-action="pause">Pause</button>
+  <button class="discret" data-action="recommencer" hidden>Remettre le timer à zéro</button>
+</div>
+<script src="/commun.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id), surface = document.querySelector(".surface");
+  const code = decodeURIComponent(location.hash.slice(1));
+  let erreur = "", coupe = false;
+  const message = () => { const t = coupe ? `Liaison perdue avec l'ordinateur. Vérifiez ${Timer.INTERNET ? "qu'il a Internet, et votre réseau mobile" : "le Wi-Fi"} : la reconnexion est automatique.` : erreur; $("message").textContent = t; $("message").hidden = !t; };
+  const commande = Timer.telecommande({ code, surErreur: (m) => { erreur = m; message(); } });
+  let affichee;
+  commande.relier(Timer.suivre((vue, restantMs, etat) => {
+    if (vue !== affichee) commande.maj(affichee = vue);
+    surface.dataset.etat = etat;
+    const texte = etat === "attente" ? "Prêt" : etat === "termine" ? "Terminé" : Timer.clock(restantMs);
+    $("titre").textContent = vue.courant ? Timer.nom(vue.courant) : vue.nom || "Culte";
+    $("personne").textContent = vue.courant?.personne ?? "";
+    $("temps").textContent = texte;
+    $("temps").className = `temps ${vue.courant ? (texte.length > 6 ? "long" : "") : "mot"}`;
+    $("suite").textContent = !vue.etapes.length ? "Ajoutez d'abord le déroulé sur l'ordinateur." : vue.enPause ? "En pause" : vue.suivant ? `Ensuite : ${Timer.nom(vue.suivant)}, ${Timer.duree(vue.suivant.duree)}` : vue.courant ? "Dernier temps" : "";
+    $("retard").textContent = vue.retardMs === null ? "" : Timer.retard(vue.retardMs);
+    $("fin").textContent = vue.finEstimee === null || vue.termine ? "" : `Fin vers ${Timer.heure(vue.finEstimee)}`;
+  }, (ok) => { coupe = !ok; message(); }));
+  if (!code) { erreur = "Ce lien est incomplet : scannez le QR code affiché sur l'ordinateur."; message(); }
+</script>
+</body>
+</html>

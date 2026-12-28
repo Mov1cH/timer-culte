@@ -1,0 +1,23 @@
+@font-face { font-family: Archivo; src: url(/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+:root {
+  --nuit: #12304a; --encre: #0f1f2e; --papier: #f2f5f8; --trait: #c9d3dc; --ardoise: #55677a;
+  --vert: #0a7a3c; --ambre: #ffb21a; --rouge: #c4122d;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font: 500 16px/1.4 Archivo, system-ui, sans-serif; color: var(--encre); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+:focus-visible { outline: 3px solid #3d8bff; outline-offset: 2px; }
+[hidden] { display: none !important; }
+/* La surface entière porte l'état du temps : on le voit sans lire les chiffres. */
+.surface { --fond: var(--vert); background: var(--fond); color: #fff; transition: background-color .4s, color .4s; }
+.surface[data-etat="fin"] { --fond: var(--ambre); color: var(--encre); }
+.surface[data-etat="depasse"] { --fond: var(--rouge); color: #fff; }
+.surface[data-etat="pause"] { --fond: #4a5a69; color: #fff; }
+.temps { font-weight: 750; font-stretch: 78%; font-variant-numeric: tabular-nums; line-height: .95; letter-spacing: -.01em; white-space: nowrap; }
+/* Case du temps à ajouter ou à retirer, entre les boutons − et +. */
+.pas { position: relative; display: block; }
+.pas input { width: 100%; height: 100%; padding: 0 38px 0 6px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; user-select: text; -webkit-user-select: text; }
+.pas::after { content: "min"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); pointer-events: none; opacity: .75; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -1,0 +1,11 @@
+{
+  // Mise en ligne : npm run relais
+  "name": "timer-culte",
+  "main": "worker.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "../public" }, // seuls les fichiers permis par public/.assetsignore sont mis en ligne
+  "durable_objects": { "bindings": [{ "name": "SALLES", "class_name": "Salle" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Salle"] }]
+}

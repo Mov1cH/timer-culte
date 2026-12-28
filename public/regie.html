@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><title>Timer Culte</title>
+<link rel="stylesheet" href="/commun.css">
+<style>
+  html, body { height: 100%; }
+  body { display: grid; grid-template-columns: minmax(0, 1fr) 390px; background: var(--papier); user-select: none; }
+  main { overflow-y: auto; padding: 28px 32px 40px; }
+  aside { overflow-y: auto; background: #fff; border-left: 1px solid var(--trait); }
+  h2 { font-size: 18px; font-weight: 700; }
+  input, select { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--trait); border-radius: 6px; background: #fff; user-select: text; }
+  label > span { display: block; font-size: 14px; color: var(--ardoise); margin-bottom: 4px; }
+  .entete { display: grid; grid-template-columns: 1fr 130px; gap: 14px; }
+  #nom { font-weight: 650; }
+  #resume { color: var(--ardoise); margin: 14px 0 22px; min-height: 1.4em; }
+  .ligne { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 96px 104px; gap: 8px; align-items: center; padding: 7px 0 7px 12px; border-left: 6px solid transparent; }
+  .ligne[data-statut="encours"] { border-color: var(--vert); background: #dcefe3; }
+  .ligne[data-statut="passe"] input { color: var(--ardoise); background: transparent; }
+  .titres { color: var(--ardoise); font-size: 14px; padding-bottom: 0; }
+  .minutes { position: relative; }
+  .minutes input { padding-right: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+  .minutes::after { content: "min"; position: absolute; right: 9px; top: 9px; color: var(--ardoise); pointer-events: none; }
+  input[type=number]::-webkit-inner-spin-button { display: none; }
+  .outils { display: flex; gap: 2px; }
+  .outils button { width: 33px; height: 36px; border: 0; background: none; border-radius: 6px; display: grid; place-items: center; }
+  .outils button:hover:not(:disabled) { background: #dbe3ea; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bouton { min-height: 40px; padding: 0 16px; border: 1px solid var(--trait); border-radius: 6px; background: #fff; font-weight: 600; }
+  .bouton:hover:not(:disabled) { background: #e8eef3; }
+  .bouton.fort { background: var(--encre); border-color: var(--encre); color: #fff; }
+  .bouton.fort:hover:not(:disabled) { background: #223a50; }
+  #ajouter { margin: 12px 0 0 18px; }
+  .direct { padding: 22px 24px; display: grid; gap: 12px; }
+  .direct h1 { font-size: 22px; line-height: 1.2; font-weight: 700; overflow-wrap: anywhere; }
+  .direct .temps { font-size: 82px; }
+  .direct .temps.long { font-size: 66px; }
+  .direct .temps.mot { font-size: 44px; }
+  .infos { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; min-height: 1.4em; }
+  .frise { display: flex; gap: 2px; height: 10px; }
+  .frise span { flex-basis: 0; background: currentColor; opacity: .28; }
+  .frise .passe { opacity: .6; }
+  .frise .encours { opacity: 1; }
+  .commandes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 16px 24px 20px; border-bottom: 1px solid var(--trait); }
+  .commandes .bouton { grid-column: span 3; padding: 0 6px; }
+  .commandes .tiers { grid-column: span 2; }
+  .commandes .fort { grid-column: 1 / -1; min-height: 50px; font-size: 18px; }
+  .commandes .discret { grid-column: 1 / -1; border: 0; background: none; font-weight: 500; text-decoration: underline; min-height: 30px; }
+  .bloc { padding: 20px 24px; border-bottom: 1px solid var(--trait); display: grid; gap: 12px; }
+  .bloc p { font-size: 15px; color: var(--ardoise); }
+  .telephone { display: grid; grid-template-columns: 132px 1fr; gap: 16px; align-items: start; }
+  #qr { width: 132px; height: 132px; }
+  .acces { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .acces[hidden] { display: none; }
+  .acces input { position: absolute; opacity: 0; width: 1px; height: 1px; padding: 0; }
+  .acces span { display: block; margin: 0; padding: 9px 8px; border: 1px solid var(--trait); border-radius: 6px; background: #fff; color: var(--encre); font-size: 15px; font-weight: 650; text-align: center; cursor: pointer; }
+  .acces :checked + span { background: var(--encre); border-color: var(--encre); color: #fff; }
+  .acces :focus-visible + span { outline: 3px solid #4d8bf5; outline-offset: 1px; }
+  strong { color: var(--encre); font-weight: 650; }
+  #adresse, #adresse-tablette { user-select: text; overflow-wrap: anywhere; color: var(--encre); font-size: 14px; }
+  .coins { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .coins .bouton { min-height: 36px; font-size: 14px; padding: 0 8px; }
+  input[type=range] { padding: 0; height: 28px; border: 0; accent-color: var(--nuit); background: none; }
+  p.alerte { background: #fdeaed; color: #8f0d21; padding: 10px 12px; font-weight: 600; border-radius: 6px; }
+  main > .alerte { margin-bottom: 16px; user-select: text; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<main>
+  <p id="erreur" class="alerte" role="alert" hidden></p>
+  <div class="entete">
+    <label><span>Nom du culte</span><input id="nom" maxlength="80" placeholder="Culte du dimanche"></label>
+    <label><span>Heure de début</span><input id="heure" type="time"></label>
+  </div>
+  <p id="resume"></p>
+  <div class="ligne titres" id="titres"><span>Temps</span><span>Responsable</span><span>Durée</span><span></span></div>
+  <div id="etapes"></div>
+  <button id="ajouter" class="bouton">Ajouter une étape</button>
+</main>
+<aside>
+  <section class="surface direct" data-etat="attente" aria-label="En direct">
+    <div class="infos"><span id="retard"></span><span id="fin"></span></div>
+    <h1 id="titre"></h1>
+    <div id="temps" class="temps" role="timer"></div>
+    <p id="suite"></p>
+    <div id="frise" class="frise" aria-hidden="true"></div>
+  </section>
+  <div class="commandes">
+    <button class="bouton fort" data-action="suivant" disabled>Démarrer le culte</button>
+    <button class="bouton tiers" data-action="ajouter" data-sens="-1">− 1 min</button>
+    <label class="pas tiers"><input data-pas inputmode="decimal" autocomplete="off" maxlength="5" aria-label="Minutes à ajouter ou à retirer"></label>
+    <button class="bouton tiers" data-action="ajouter" data-sens="1">+ 1 min</button>
+    <button class="bouton" data-action="precedent">Précédent</button>
+    <button class="bouton" data-action="pause">Pause</button>
+    <button class="bouton discret" data-action="recommencer" hidden>Remettre le timer à zéro</button>
+  </div>
+  <section class="bloc">
+    <h2>Téléphone de la coordination</h2>
+    <div class="acces" id="zone-acces" role="radiogroup" aria-label="Réseau du téléphone" hidden>
+      <label><input type="radio" name="acces" value="internet"><span>En 4G ou 5G</span></label>
+      <label><input type="radio" name="acces" value="wifi"><span>Même Wi-Fi</span></label>
+    </div>
+    <p id="sans-relais" class="alerte" hidden>Pas de liaison par Internet pour le moment. Vérifiez que cet ordinateur a Internet, ou choisissez « Même Wi-Fi ».</p>
+    <div class="telephone" id="zone-qr">
+      <img id="qr" alt="QR code de la télécommande">
+      <p id="consigne"></p>
+    </div>
+    <p id="adresse"></p>
+    <p id="tablette">Pour montrer seulement le timer sur une tablette, ouvrez-y <strong id="adresse-tablette"></strong></p>
+    <label id="zone-reseau" hidden><span>Si le téléphone ne se connecte pas, essayez une autre adresse</span><select id="reseau"></select></label>
+    <p id="sans-reseau" class="alerte" hidden>Cet ordinateur n'est connecté à aucun réseau. Connectez-le au Wi-Fi pour utiliser le téléphone.</p>
+  </section>
+  <section class="bloc">
+    <h2>Écran de retour</h2>
+    <button id="afficher" class="bouton fort"></button>
+    <p id="alerte" class="alerte" role="alert" hidden></p>
+    <label><span>Afficher le timer sur</span><select id="ecran"></select></label>
+    <label><span>Cet écran montre</span><select id="mode">
+      <option value="flottant">Ce qui y est déjà, avec le timer devant</option>
+      <option value="copie">Une copie de la projection, avec le timer</option>
+    </select></label>
+    <label id="zone-source"><span>Écran à copier (vidéoprojecteur)</span><select id="source"></select></label>
+    <label><span>Taille du timer</span><input id="taille" type="range" min="0.15" max="0.6" step="0.01"></label>
+    <label><span>Opacité du fond : <output id="opacite-valeur"></output></span><input id="opacite" type="range" min="0.1" max="1" step="0.05"></label>
+    <div class="coins" role="group" aria-label="Position du timer">
+      <button class="bouton" data-coin="0,0">En haut à gauche</button>
+      <button class="bouton" data-coin="1,0">En haut à droite</button>
+      <button class="bouton" data-coin="0,1">En bas à gauche</button>
+      <button class="bouton" data-coin="1,1">En bas à droite</button>
+    </div>
+    <p>Vous pouvez aussi glisser le timer à la souris.</p>
+  </section>
+</aside>
+<script src="/commun.js"></script>
+<script src="/regie.js"></script>
+</body>
+</html>

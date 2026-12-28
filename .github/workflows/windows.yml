@@ -1,0 +1,35 @@
+name: Windows
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Fabriquer l'installateur
+        run: npm run windows
+      - name: Installer et essayer l'application
+        shell: pwsh
+        run: ./test/windows/essai.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: photos-essai
+          path: essai-windows/*.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installateur-windows
+          path: dist/Timer-Culte-Installation-*.exe
+          if-no-files-found: error

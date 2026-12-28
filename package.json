@@ -1,0 +1,60 @@
+{
+  "name": "timer-culte",
+  "productName": "Timer Culte",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Timer du déroulé du culte sur l'écran de retour, piloté depuis un téléphone",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "mac": "electron-builder --mac dmg --arm64 --publish never",
+    "relais": "npx --yes wrangler@4 deploy --config relais/wrangler.jsonc",
+    "windows": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "app.timerculte",
+    "files": [
+      "src/**",
+      "public/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "build/icon.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "target": [
+        "dmg"
+      ]
+    },
+    "dmg": {
+      "title": "Timer Culte"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "installerLanguages": [
+        "fr_FR"
+      ],
+      "artifactName": "Timer-Culte-Installation-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "uqr": "^0.1.3"
+  }
+}
